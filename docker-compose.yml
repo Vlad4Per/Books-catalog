@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:13
+    container_name: books_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: books_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./backend/db/init_books.sql:/docker-entrypoint-initdb.d/init_books.sql
+
+  backend:
+    build: ./backend
+    container_name: books_backend
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/books_db
+    depends_on:
+      - db
+    command: [ "./../wait-for-it.sh", "db:5432", "--", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload" ]
+    volumes:
+      - ./wait-for-it.sh:/wait-for-it.sh
+  task1:
+    build: ./task1
+    container_name: task1
+    working_dir: /task1
+    volumes:
+      - ./task1:/task1
+    environment:
+      - PYTHONUNBUFFERED=1
+
+    entrypoint: ["tail", "-f", "/dev/null"]
